@@ -2,9 +2,58 @@
 
 A [Sunbird](https://github.com/sunbird-tools/sunbird) plugin for Discord Phoenix that lets you watch every thread in a channel from one dedicated page.
 
+Instead of clicking a channel's **Threads** button and digging through the list, right-click the channel once to favorite it. A **Thread favorites** page then collects active threads from all your favorited channels in one place, so you can monitor support tickets or recurring threads at a glance.
+
 > Work in progress. The implementation lands on a feature branch and merges after review.
 
+## What it does
+
+- Adds **Add to thread favorites** / **Remove from thread favorites** to the channel right-click menu. Right-clicking a thread itself favorites its parent channel.
+- Adds a **Thread favorites** entry to the server list and a header button that open a dedicated native page.
+- Lists each favorited channel's active threads, newest activity first, with one tap to jump straight into a thread.
+- Refreshes the open page automatically when a thread is created, updated, or deleted in a favorited channel.
+- Optionally includes recently archived public threads.
+- Persists the favorites locally in Sunbird plugin storage.
+
+## Install
+
+1. Install [Sunbird](https://sunbird.tools/) for your Discord Phoenix client.
+2. In Discord, open **Settings → Sunbird → Plugins** and press **+ File**.
+3. Pick [`plugin/thread-favorites.js`](plugin/thread-favorites.js), or install it from an HTTPS URL to the raw file.
+
+The plugin starts immediately. Its settings appear on its page in Sunbird Settings.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `discord` | Read channel/guild names and list each channel's threads through Discord's API. |
+| `gateway` | Watch `threadCreate`, `threadUpdate` and `threadDelete` so an open page refreshes on its own. |
+
+No data leaves your client except the Discord API calls your session already makes.
+
+## Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Threads per channel | 25 | Maximum threads listed per favorited channel. |
+| Include recently archived threads | off | Also list recently archived public threads, not just active ones. |
+
+## Platform notes
+
+The channel right-click menu and the server-list button are desktop-only APIs in Phoenix; on mobile, use the header button to open the page. Page availability follows the client build, and optional APIs are guarded so older builds keep running.
+
+## Development
+
+```sh
+npm test
+```
+
+The tests run the plugin in a stubbed `phoenix` runtime and cover registration, favoriting, page rendering, archived-thread opt-in, live refresh, and cleanup.
+
 ## Support
+
+If this plugin saves you time, you can support it through:
 
 - [GitHub Sponsors](https://github.com/sponsors/Ry0x7)
 - [Ko-fi](https://ko-fi.com/ry0x7)
