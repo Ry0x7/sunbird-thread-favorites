@@ -1,7 +1,7 @@
 // @description Favorite channels and see all their threads on one dedicated page
 // @version 0.1.0
 // @author Ry0x7
-// @permissions discord,gateway
+// @permissions discord gateway
 
 "use strict";
 

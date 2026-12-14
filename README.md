@@ -39,7 +39,7 @@ The plugin starts immediately. Its settings appear on its page in Sunbird Settin
 | `discord` | Read channel/guild names and list each channel's threads through Discord's API. |
 | `gateway` | Watch `threadCreate`, `threadUpdate` and `threadDelete` so an open page refreshes on its own. |
 
-No data leaves your client except the Discord API calls your session already makes.
+No data leaves your client except the Discord API calls your session already makes. In the plugin header these are space-separated (`discord gateway`); a comma-separated value is rejected as an unknown permission.
 
 ## Settings
 
