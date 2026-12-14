@@ -1,0 +1,9 @@
+# AI-only / local handoff files: never commit or publish
+HANDOFF.md
+AGENTS.md
+.agents/
+
+# Dependencies and local noise
+node_modules/
+.DS_Store
+*.log
