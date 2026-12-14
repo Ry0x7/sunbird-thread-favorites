@@ -37,30 +37,31 @@ function load(overrides) {
   const storage = new Map();
   const settings = { maxThreads: 25, showArchived: false };
   const now = new Date().toISOString();
+  const threads = [
+    {
+      id: "t1",
+      name: "ticket-1",
+      parent_id: "100",
+      guild_id: "g1",
+      thread_metadata: { create_timestamp: now },
+    },
+    {
+      id: "t2",
+      name: "ticket-2",
+      parent_id: "100",
+      guild_id: "g1",
+      thread_metadata: { create_timestamp: now },
+    },
+  ];
   const responses = {
     "/channels/100": { id: "100", type: 0, name: "support", guild_id: "g1" },
     "/guilds/g1": { id: "g1", name: "Support Guild" },
-    "/channels/100/threads/active": {
-      threads: [
-        {
-          id: "t1",
-          name: "ticket-1",
-          parent_id: "100",
-          guild_id: "g1",
-          thread_metadata: { create_timestamp: now },
-        },
-        {
-          id: "t2",
-          name: "ticket-2",
-          parent_id: "100",
-          guild_id: "g1",
-          thread_metadata: { create_timestamp: now },
-        },
-      ],
-    },
+    "/channels/100/threads?limit=100": { threads: threads, has_more: false },
+    "/guilds/g1/threads/active": { threads: threads },
     "/channels/100/threads/archived/public?limit=25": { threads: [] },
   };
   if (opts.responses) Object.assign(responses, opts.responses);
+  for (const key of opts.remove || []) delete responses[key];
 
   function reply(status, body) {
     return { status, ok: status >= 200 && status < 300, json: () => body };
@@ -181,7 +182,8 @@ test("favoriting persists the channel and the page lists its active threads", as
   await app.calls.headerButtons[0].onPress();
   await settle();
 
-  assert.ok(app.calls.paths.includes("/channels/100/threads/active"));
+  assert.ok(app.calls.paths.includes("/channels/100/threads?limit=100"));
+  assert.ok(!app.calls.paths.includes("/channels/100/threads/active"));
   const page = app.calls.pages[app.calls.pages.length - 1];
   assert.equal(page.title, "Thread favorites");
   const section = page.sections.find((entry) => String(entry.title).includes("support"));
@@ -239,7 +241,7 @@ test("a new thread on a favorite channel refreshes the open page", async () => {
   await app.calls.headerButtons[0].onPress();
   await settle();
 
-  app.responses["/channels/100/threads/active"].threads.push({
+  app.responses["/channels/100/threads?limit=100"].threads.push({
     id: "t9",
     name: "brand-new-ticket",
     parent_id: "100",
@@ -260,4 +262,49 @@ test("unload removes every UI registration", () => {
   app.calls.unload();
   assert.equal(app.calls.removed.length, 4);
   assert.ok(app.calls.pageHandles.every((handle) => handle.closed));
+});
+
+test("falls back to guild active threads when the channel list is refused", async () => {
+  const app = load({ remove: ["/channels/100/threads?limit=100"] });
+  favoriteChannel(app);
+  await settle();
+  await app.calls.headerButtons[0].onPress();
+  await settle();
+
+  assert.ok(app.calls.paths.includes("/guilds/g1/threads/active"));
+  const page = app.calls.pages[app.calls.pages.length - 1];
+  const rendered = JSON.stringify(page.sections);
+  assert.ok(rendered.includes("ticket-1"), "guild active threads should be listed");
+  assert.ok(!rendered.includes("No access"), "a working fallback is not a permission failure");
+});
+
+test("channel thread list takes precedence over guild active threads", async () => {
+  const app = load({
+    responses: {
+      "/guilds/g1/threads/active": {
+        threads: [
+          {
+            id: "guild-only",
+            name: "guild-only-thread",
+            parent_id: "100",
+            guild_id: "g1",
+            thread_metadata: { create_timestamp: new Date().toISOString() },
+          },
+        ],
+      },
+    },
+  });
+  favoriteChannel(app);
+  await settle();
+  await app.calls.headerButtons[0].onPress();
+  await settle();
+
+  const rendered = JSON.stringify(app.calls.pages[app.calls.pages.length - 1].sections);
+  assert.ok(rendered.includes("ticket-1"));
+  assert.ok(!rendered.includes("guild-only-thread"));
+});
+
+test("server-list entry uses a short label that does not clip", () => {
+  const app = load();
+  assert.equal(app.calls.serverButtons[0].label, "Threads");
 });
