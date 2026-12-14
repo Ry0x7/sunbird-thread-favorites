@@ -1,7 +1,7 @@
 // @description Favorite channels and see all their threads on one dedicated page
 // @version 0.1.0
 // @author Ry0x7
-// @permissions discord,gateway
+// @permissions discord gateway
 
 "use strict";
 
@@ -222,37 +222,99 @@ function relativeAge(thread) {
   return Math.floor(seconds / 86400) + "d ago";
 }
 
+async function listChannelThreads(fav) {
+  const collected = [];
+  let before = "";
+  for (let page = 0; page < 20; page += 1) {
+    const path =
+      "/channels/" + fav.id + "/threads?limit=100" +
+      (before ? "&before=" + encodeURIComponent(before) : "");
+    let body;
+    try {
+      body = await apiGet(path, [403, 404, 405]);
+    } catch (err) {
+      return null;
+    }
+    if (!body) return null;
+    const batch = Array.isArray(body) ? body : body.threads || [];
+    if (!Array.isArray(batch)) return null;
+    for (const thread of batch) {
+      if (thread && thread.id) collected.push(thread);
+    }
+    if (batch.length === 0 || body.has_more === false) break;
+    if (batch.length < 100 && body.has_more !== true) break;
+    const last = batch[batch.length - 1];
+    if (!last || !last.id || last.id === before) break;
+    before = last.id;
+  }
+  return collected;
+}
+
+async function listGuildActiveThreads(fav) {
+  if (!fav.guildId) return null;
+  let body;
+  try {
+    body = await apiGet("/guilds/" + fav.guildId + "/threads/active", [403, 404]);
+  } catch (err) {
+    return null;
+  }
+  if (!body) return null;
+  const matched = [];
+  for (const thread of body.threads || []) {
+    if (thread && thread.id && thread.parent_id === fav.id) matched.push(thread);
+  }
+  return matched;
+}
+
+async function listArchivedThreads(fav) {
+  let body;
+  try {
+    body = await apiGet(
+      "/channels/" + fav.id + "/threads/archived/public?limit=" + maxThreads(),
+      [403, 404, 405]
+    );
+  } catch (err) {
+    return null;
+  }
+  if (!body) return null;
+  return (body.threads || []).filter((thread) => thread && thread.id);
+}
+
 async function loadThreads(fav) {
   const seen = new Map();
-  let denied = false;
-  try {
-    const active = await apiGet("/channels/" + fav.id + "/threads/active", [403, 404]);
-    if (active === null) denied = true;
-    for (const thread of (active && active.threads) || []) {
-      if (!thread || !thread.id) continue;
+  let readable = false;
+  const remember = (threads) => {
+    for (const thread of threads) {
       seen.set(thread.id, thread);
       if (thread.parent_id) parentOfThread.set(thread.id, thread.parent_id);
     }
-    if (settings.showArchived) {
-      const archived = await apiGet(
-        "/channels/" + fav.id + "/threads/archived/public?limit=" + maxThreads(),
-        [403, 404, 405]
-      );
-      if (archived === null) denied = true;
-      for (const thread of (archived && archived.threads) || []) {
-        if (!thread || !thread.id) continue;
-        seen.set(thread.id, thread);
-        if (thread.parent_id) parentOfThread.set(thread.id, thread.parent_id);
-      }
+  };
+
+  // Forum channels answer /threads; text channels may only appear in the
+  // guild's active thread list. Try both before giving up.
+  const channelThreads = await listChannelThreads(fav);
+  if (channelThreads !== null) {
+    readable = true;
+    remember(channelThreads);
+  }
+  if (!readable) {
+    const guildActive = await listGuildActiveThreads(fav);
+    if (guildActive !== null) {
+      readable = true;
+      remember(guildActive);
     }
-  } catch (err) {
-    log("loadThreads " + fav.id + ": " + ((err && err.message) || err));
-    denied = true;
+  }
+  if (settings.showArchived) {
+    const archived = await listArchivedThreads(fav);
+    if (archived !== null) {
+      readable = true;
+      remember(archived);
+    }
   }
   const list = Array.from(seen.values())
     .sort((a, b) => activityTime(b) - activityTime(a))
     .slice(0, maxThreads());
-  return { list: list, denied: denied };
+  return { list: list, denied: !readable };
 }
 
 function openLink(url) {
@@ -435,7 +497,7 @@ removers.push(
 if (phoenix.ui.addServerListButton) {
   removers.push(
     phoenix.ui.addServerListButton({
-      label: "Thread favorites",
+      label: "Threads",
       onPress: openFavorites,
     })
   );

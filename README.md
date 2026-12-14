@@ -9,8 +9,8 @@ Instead of clicking a channel's **Threads** button and digging through the list,
 ## What it does
 
 - Adds **Add to thread favorites** / **Remove from thread favorites** to the channel right-click menu. Right-clicking a thread itself favorites its parent channel.
-- Adds a **Thread favorites** entry to the server list and a header button that open a dedicated native page.
-- Lists each favorited channel's active threads, newest activity first, with one tap to jump straight into a thread.
+- Adds a **Threads** entry to the server list and a header button that open a dedicated native page.
+- Lists each favorited channel's active threads, newest activity first, with one tap to jump straight into a thread. Forum channels are read from `/channels/{id}/threads`; other channels fall back to the guild's active thread list.
 - Refreshes the open page automatically when a thread is created, updated, or deleted in a favorited channel.
 - Optionally includes recently archived public threads.
 - Persists the favorites locally in Sunbird plugin storage.
@@ -39,7 +39,7 @@ The plugin starts immediately. Its settings appear on its page in Sunbird Settin
 | `discord` | Read channel/guild names and list each channel's threads through Discord's API. |
 | `gateway` | Watch `threadCreate`, `threadUpdate` and `threadDelete` so an open page refreshes on its own. |
 
-No data leaves your client except the Discord API calls your session already makes.
+No data leaves your client except the Discord API calls your session already makes. In the plugin header these are space-separated (`discord gateway`); a comma-separated value is rejected as an unknown permission.
 
 ## Settings
 

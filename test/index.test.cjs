@@ -40,7 +40,7 @@ test("entry URL resolves against the index to a real plugin file", () => {
 test("indexed file is the JS plugin with matching metadata", () => {
   const source = fs.readFileSync(path.join(ROOT, entry.url), "utf8");
   assert.match(source, /^\/\/ @description /);
-  assert.match(source, /^\/\/ @permissions discord,gateway/m);
+  assert.match(source, /^\/\/ @permissions discord gateway$/m);
   const version = source.match(/^\/\/ @version (\S+)/m)[1];
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.equal(version, pkg.version);
