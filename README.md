@@ -1,3 +1,5 @@
+> **Moved:** this plugin now lives in the [sunbird-plugins library](https://github.com/Ry0x7/sunbird-plugins) as `plugins/thread-favorites/`. This standalone repo is archived, kept for history and old install URLs.
+
 # sunbird-thread-favorites
 
 A [Sunbird](https://github.com/sunbird-tools/sunbird) plugin for Discord Phoenix that lets you watch every thread in a channel from one dedicated page.
